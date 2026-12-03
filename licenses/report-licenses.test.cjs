@@ -186,3 +186,22 @@ test("psx's two detected licenses remain an explicit OR choice in CSV", () => {
     "",
   )
 })
+
+test("the license engine accepts every reviewed license", () => {
+  const { readFileSync } = require("node:fs")
+  const { execFileSync } = require("node:child_process")
+  const evidence = JSON.parse(
+    readFileSync(join(__dirname, "reviewed-licenses.json")),
+  )
+  const csv = toCSV(
+    evidence.map(({ name, reviewed_license }) => ({
+      name,
+      detected_license: "Unknown",
+      reviewed_license,
+    })),
+  )
+  execFileSync("bash", [join(__dirname, "license-engine.sh")], {
+    input: csv,
+    encoding: "utf8",
+  })
+})

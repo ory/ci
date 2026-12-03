@@ -24,6 +24,7 @@ ALLOWED_LICENSES=(
 	'(BSD-2-Clause OR MIT OR Apache-2.0)'
 	'BSD-3-Clause'
 	'(BSD-3-Clause OR GPL-2.0)'
+	'BSD-3-Clause OR GPL-2.0-only'
 	'BSD-3-Clause OR MIT'
 	'(BSD-3-Clause AND Apache-2.0)'
 	'CC0-1.0'

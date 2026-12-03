@@ -184,6 +184,22 @@ function scanGo(cwd, evidence) {
     maxBuffer: 128 * 1024 * 1024,
     stdio: ["ignore", "pipe", "inherit"],
   }
+  const env = {
+    ...process.env,
+    GOROOT: execFileSync("go", ["env", "GOROOT"], options).trim(),
+  }
+  const output = execFileSync(
+    path.join(__dirname, "go-licenses"),
+    [
+      "report",
+      "--template",
+      path.join(__dirname, "license-template-go.json.tpl"),
+      "./...",
+    ],
+    { ...options, env },
+  )
+  // `go list -m` reports a module's Dir only when its source is in the module
+  // cache, which loading the packages for the report above guarantees.
   const format =
     "{{.Path}}|{{.Version}}|{{.Dir}}|{{.Main}}|{{if .Replace}}{{.Replace.Path}}|{{.Replace.Version}}|{{.Replace.Dir}}{{end}}"
   const modules = execFileSync(
@@ -211,20 +227,6 @@ function scanGo(cwd, evidence) {
       }
     })
     .sort((a, b) => b.name.length - a.name.length)
-  const env = {
-    ...process.env,
-    GOROOT: execFileSync("go", ["env", "GOROOT"], options).trim(),
-  }
-  const output = execFileSync(
-    path.join(__dirname, "go-licenses"),
-    [
-      "report",
-      "--template",
-      path.join(__dirname, "license-template-go.json.tpl"),
-      "./...",
-    ],
-    { ...options, env },
-  )
   return output
     .split("\n")
     .filter((line) => line.trim())
