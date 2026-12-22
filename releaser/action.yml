@@ -42,9 +42,11 @@ runs:
         fetch-depth: 0
         persist-credentials: false
     - env:
-        GITHUB_TOKEN: ${{ inputs.token }}
-      run: |
-        git fetch "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" +refs/tags/*:refs/tags/*
+        # These settings give git the token in this step only.
+        GIT_CONFIG_COUNT: 1
+        GIT_CONFIG_KEY_0: url.https://x-access-token:${{ inputs.token }}@github.com/.insteadOf
+        GIT_CONFIG_VALUE_0: https://github.com/
+      run: git fetch origin +refs/tags/*:refs/tags/*
       shell: bash
     - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
       with:
@@ -112,6 +114,9 @@ runs:
         COSIGN_PWD: ${{ inputs.cosign_pwd }}
         DOCKER_USERNAME: ${{ inputs.docker_username }}
         DOCKER_PASSWORD: ${{ inputs.docker_password }}
+        GIT_CONFIG_COUNT: 1
+        GIT_CONFIG_KEY_0: url.https://x-access-token:${{ inputs.token }}@github.com/.insteadOf
+        GIT_CONFIG_VALUE_0: https://github.com/
       run: |
         cat "$notes"
         # clean up ory/changelog checkout
@@ -130,15 +135,14 @@ runs:
             -v /var/run/docker.sock:/var/run/docker.sock \
             oryd/xgoreleaser:1.27.4-2.14.1@sha256:c70e99a0bcc3139304b40b96abc2df2094029100a41aefb4654a81355a8878ea release --release-header "/notes.md" --clean --timeout 60m
 
-        remote="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
         git add -A
         git stash || true
         git checkout master || true
         git stash pop || true
         git commit -a -m "autogen: update release artifacts" -m "[skip ci]" || true
-        git pull "$remote" master --rebase || true
+        git pull origin master --rebase || true
         if [[ "$GITHUB_REF_TYPE" == "branch" ]]; then
-          git push "$remote" "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" || true
+          git push origin "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" || true
         fi
       shell: bash
     - run: |
@@ -153,15 +157,17 @@ runs:
 
         make post-release
 
-        remote="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
         git add -A
         git stash || true
         git checkout master || true
-        git pull -ff "$remote" master || true
+        git pull -ff || true
         git stash pop || true
         git commit --allow-empty -a -m "autogen(docs): generate and bump docs" -m "[skip ci]" || true
-        git push "$remote" HEAD:master || true
+        git push origin HEAD:master || true
       env:
         GITHUB_TOKEN: ${{ inputs.token }}
         DOCKER_TAG: ${{ github.ref_name }}
+        GIT_CONFIG_COUNT: 1
+        GIT_CONFIG_KEY_0: url.https://x-access-token:${{ inputs.token }}@github.com/.insteadOf
+        GIT_CONFIG_VALUE_0: https://github.com/
       shell: bash
